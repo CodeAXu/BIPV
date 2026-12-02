@@ -1,0 +1,14 @@
+{
+  "example": "synthetic four one-hour intervals, not annual research data",
+  "module_area_m2": 2.08131,
+  "stc_module_power_w": 333.08232221295054,
+  "stc_module_efficiency": 0.16003494059652357,
+  "system_power_density_w_per_m2": [
+    0.0,
+    23.206436157226562,
+    79.71443939208984,
+    136.5547637939453
+  ],
+  "four_hour_energy_kwh_per_m2": 0.23947564697265625,
+  "four_hour_energy_kwh_for_100_m2": 23.947564697265626
+}

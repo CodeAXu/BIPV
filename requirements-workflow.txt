@@ -1,0 +1,15 @@
+# Dependency inventory, not a recovered historical environment or a tested full lockfile.
+-r requirements-demo.txt
+geopandas
+shapely
+pyproj
+scikit-learn
+joblib
+psutil
+tqdm
+openpyxl
+ladybug-core
+ladybug-geometry
+honeybee-core
+honeybee-radiance
+lbt-recipes
