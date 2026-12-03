@@ -5,6 +5,8 @@ import json
 import joblib
 import warnings
 from project_paths import work_path
+from roof_nondirect import ROOF_NONDIRECT_TARGET, training_roof_mean
+from sklearn.dummy import DummyRegressor
 
 import numpy as np
 import pandas as pd
@@ -533,6 +535,13 @@ def train_single_target_model(train_df, feature_cols, target_col, params, log_tr
     if len(X) == 0:
         raise ValueError(f"{target_col} No training samples for the model.")
 
+    if target_col == ROOF_NONDIRECT_TARGET:
+        if log_transform:
+            raise ValueError("The rooftop non-direct mean uses untransformed training targets.")
+        model = DummyRegressor(strategy="constant", constant=training_roof_mean(y))
+        model.fit(X, y)
+        return model
+
     if log_transform:
         y = np.log1p(np.clip(y, 0, None))
 
@@ -544,6 +553,9 @@ def train_single_target_model(train_df, feature_cols, target_col, params, log_tr
 
 def predict_single_target_model(model, test_df, feature_cols, log_transform=False, clip_min=0.0, clip_max=None):
     pred = model.predict(test_df[feature_cols])
+
+    if isinstance(model, DummyRegressor):
+        return pred
 
     if log_transform:
         pred = np.expm1(pred)
@@ -1581,6 +1593,8 @@ def train_final_models(df, feature_groups):
 
     model_pack = {
         **models,
+        "roof_nondirect_method": "training_mean",
+        "roof_nondir_mean": training_roof_mean(df[ROOF_NONDIRECT_TARGET]),
         "feature_groups": feature_groups,
         "direct_roof_cols": direct_roof_cols,
         "direct_wall_cols": direct_wall_cols,
@@ -1592,6 +1606,8 @@ def train_final_models(df, feature_groups):
     joblib.dump(model_pack, model_path)
 
     meta = {
+        "roof_nondirect_method": "training_mean",
+        "roof_nondir_mean": model_pack["roof_nondir_mean"],
         "feature_groups": feature_groups,
         "direct_roof_cols": direct_roof_cols,
         "direct_wall_cols": direct_wall_cols,
@@ -1661,7 +1677,12 @@ if __name__ == "__main__":
             f"rf_results_{EVAL_MODE}_coeff_only.csv"
         )
 
-    # Save complete results, including Train_Groups / Test_Groups， and overall_test_set / heldout_city both metric types
+    results["Prediction_Method"] = np.where(
+        results["Model_Group"].eq("Nondirect_Roof"), "training_mean", "random_forest"
+    )
+    results.loc[results["Model_Group"].eq("Nondirect_Roof"), "Feature_Count"] = 0
+
+    # Save complete results, including training/test groups and both metric levels.
     results.to_csv(result_path, index=False, encoding="utf-8-sig")
 
     base_name = os.path.splitext(result_path)[0]

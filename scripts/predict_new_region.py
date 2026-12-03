@@ -11,6 +11,7 @@ import pandas as pd
 import geopandas as gpd
 import joblib
 from project_paths import work_path
+from roof_nondirect import predict_roof_mean
 
 from shapely.geometry import box
 
@@ -53,7 +54,7 @@ DEFAULT_HEIGHT_M = 10.0
 NEIGHBOR_RADIUS = 100.0
 
 # If roof non-direct R2 performance is poor but bias is small, first try True， using the training mean instead of RF
-USE_MEAN_FOR_ROOF_NONDIRECT = False
+USE_MEAN_FOR_ROOF_NONDIRECT = True
 
 
 # =========================================================
@@ -903,11 +904,9 @@ def predict_coefficients(grid_df, model_pack):
 
     log_step("Predict non-direct coefficients...")
 
-    if USE_MEAN_FOR_ROOF_NONDIRECT:
-        k_roof_nd = np.full(len(result), float(model_pack["roof_nondir_mean"]))
-    else:
-        X = ensure_features(result, feature_groups["nondirect_roof"])
-        k_roof_nd = model_pack["nondirect_roof_model"].predict(X)
+    if not USE_MEAN_FOR_ROOF_NONDIRECT:
+        raise ValueError("This workflow requires the training-set rooftop non-direct mean.")
+    k_roof_nd = predict_roof_mean(model_pack, len(result))
 
     X = ensure_features(result, feature_groups["nondirect_wall"])
     k_wall_nd = model_pack["nondirect_wall_model"].predict(X)

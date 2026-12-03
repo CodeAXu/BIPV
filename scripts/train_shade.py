@@ -5,6 +5,7 @@ import json
 import joblib
 import warnings
 from project_paths import work_path
+from roof_nondirect import ROOF_NONDIRECT_TARGET, training_roof_mean
 
 import numpy as np
 import pandas as pd
@@ -291,6 +292,8 @@ def build_direct_long_table(df, base_feature_cols, part):
 # 4. Train model
 # =========================================================
 def train_single_target_model(df, feature_cols, target_col):
+    if target_col == ROOF_NONDIRECT_TARGET:
+        raise ValueError("Use training_roof_mean for the rooftop non-direct target, not an RF model.")
     if target_col not in df.columns:
         raise ValueError(f"Missing target column: {target_col}")
 
@@ -360,16 +363,8 @@ if __name__ == "__main__":
     print("Train annual non-direct models")
     print("=" * 90)
 
-    nondirect_roof_model = train_single_target_model(
-        df,
-        feature_groups["nondirect_roof"],
-        "nondirect_equivalent_coefficient_annual_roof"
-    )
-    save_feature_importance(
-        nondirect_roof_model,
-        feature_groups["nondirect_roof"],
-        "importance_Nondirect_Roof_shading_only.csv"
-    )
+    roof_nondir_mean = training_roof_mean(df[ROOF_NONDIRECT_TARGET])
+    print(f"Rooftop non-direct training-set mean: {roof_nondir_mean:.8f}")
 
     nondirect_wall_model = train_single_target_model(
         df,
@@ -411,12 +406,10 @@ if __name__ == "__main__":
 
     bin_keys = sorted(list(set(roof_long["bin_key"].unique()) | set(wall_long["bin_key"].unique())))
 
-    # Fallback roof non-direct mean: if the roof non-direct RF model performs worse than the mean, switch in the prediction script
-    roof_nondir_mean = float(df["nondirect_equivalent_coefficient_annual_roof"].dropna().mean())
     wall_nondir_mean = float(df["nondirect_equivalent_coefficient_annual_facade"].dropna().mean())
 
     model_pack = {
-        "nondirect_roof_model": nondirect_roof_model,
+        "roof_nondirect_method": "training_mean",
         "nondirect_wall_model": nondirect_wall_model,
         "direct_roof_model": direct_roof_model,
         "direct_wall_model": direct_wall_model,
@@ -433,6 +426,8 @@ if __name__ == "__main__":
     joblib.dump(model_pack, MODEL_PACK_PATH)
 
     metadata = {
+        "roof_nondirect_method": "training_mean",
+        "roof_nondir_training_count": int(np.isfinite(df[ROOF_NONDIRECT_TARGET].astype(float)).sum()),
         "feature_groups": feature_groups,
         "direct_roof_cols": direct_roof_cols,
         "direct_wall_cols": direct_wall_cols,
