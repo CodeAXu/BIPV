@@ -140,12 +140,3 @@ third-party records or the Excel data; see [license scope](LICENSE_SCOPE.md) and
 For citation, use the repository location and a specific release/commit as described
 in [CITATION.md](CITATION.md). No author identities, article DOI, archive DOI or
 publication status have been invented.
-
-## English-language edition
-
-All repository filenames, documentation, code comments and messages, and workbook
-text use English. Generated grid-feature labels are synchronized across the training,
-prediction and test scripts. Pre-existing external CSVs or model packs that use the
-former labels require the corresponding English labels before use with this edition.
-The source archive labels in `docs/source_mapping.csv` are English descriptors;
-the recorded source-script hashes identify the original inputs.
